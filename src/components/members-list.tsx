@@ -3,6 +3,7 @@ import { House } from "lucide-react";
 import { RESEARCHER_SECTIONS } from "@/data/site-navigation";
 import type { Member, Publication } from "@/lib/types";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { groupCurrentMembers } from "@/lib/member-groups";
 
 export function formatPeriod(period: string): string {
   const value = period.trim();
@@ -40,10 +41,13 @@ type MemberWithPublications = Member & { publications: Publication[] };
 function MemberCard({
   member,
   color,
+  nested = false,
 }: {
   member: MemberWithPublications;
   color: (typeof AVATAR_COLORS)[number];
+  nested?: boolean;
 }) {
+  const NameHeading = nested ? "h4" : "h3";
   const profileLinks = [
     { label: "Google Scholar", href: safeHttpUrl(member.googleScholar), icon: "/images/icons/google-scholar.ico" },
     { label: "ORCID", href: safeHttpUrl(member.orcid), icon: "/images/icons/orcid.png" },
@@ -73,14 +77,14 @@ function MemberCard({
       </div>
 
       <div className="min-w-0 flex-[1.3] sm:border-r sm:border-hairline sm:pr-6">
-        <h3 className="text-[22px] font-bold">
+        <NameHeading className="text-[22px] font-bold">
           {member.name}
           {member.isLabHead && (
             <span className="ml-2 text-[17px] font-medium text-ink-muted">
               랩장
             </span>
           )}
-        </h3>
+        </NameHeading>
         <p className="mt-1.5 text-[17px] text-ink-muted">
           {member.role}
           {member.period && (
@@ -219,15 +223,52 @@ export function MembersList({
                 {section.label}
               </h2>
               {sectionMembers.length > 0 ? (
-                <div className="mt-6 space-y-5">
-                  {sectionMembers.map((member, index) => (
-                    <MemberCard
-                      key={member.id}
-                      member={member}
-                      color={AVATAR_COLORS[index % AVATAR_COLORS.length]}
-                    />
-                  ))}
-                </div>
+                section.key === "current" ? (
+                  <div className="mt-6 space-y-10">
+                    {groupCurrentMembers(sectionMembers).map((group) => (
+                      <section
+                        key={group.key}
+                        aria-labelledby={`members-${group.key}-heading`}
+                        className="space-y-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-l-2 border-hairline pl-4">
+                          <div className="min-w-0">
+                            <h3
+                              id={`members-${group.key}-heading`}
+                              className="text-[22px] font-bold tracking-tight sm:text-[24px]"
+                            >
+                              {group.label}
+                            </h3>
+                            <p className="text-[15px] text-ink-muted">{group.labelEn}</p>
+                          </div>
+                          <span className="text-[15px] font-medium tabular-nums text-ink-muted">
+                            {group.members.length}명
+                          </span>
+                        </div>
+                        <div className="space-y-5">
+                          {group.members.map((member) => (
+                            <MemberCard
+                              key={member.id}
+                              member={member}
+                              color={AVATAR_COLORS[sectionMembers.indexOf(member) % AVATAR_COLORS.length]}
+                              nested
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-6 space-y-5">
+                    {sectionMembers.map((member, index) => (
+                      <MemberCard
+                        key={member.id}
+                        member={member}
+                        color={AVATAR_COLORS[index % AVATAR_COLORS.length]}
+                      />
+                    ))}
+                  </div>
+                )
               ) : (
                 <p className="mt-4 text-[17px] text-ink-muted">
                   등록된 구성원이 없습니다.
