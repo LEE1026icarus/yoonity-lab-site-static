@@ -16,6 +16,7 @@ import { mockMembers } from "@/data/mock-members";
 import { mockAboutPageData } from "@/data/mock-about";
 import { fetchSheetRows } from "./google-sheets-client";
 import { safeHttpUrl, safeImageUrl } from "./safe-url";
+import { sortActivities, sortPublications } from "./content-order";
 
 export async function getArticles(): Promise<Article[]> {
   const rows = await fetchSheetRows("articles");
@@ -76,8 +77,8 @@ export async function getProfessor(): Promise<Professor> {
 
 export async function getActivities(): Promise<Activity[]> {
   const rows = await fetchSheetRows("activities");
-  if (rows.length === 0) return mockActivities;
-  return rows.map((r) => ({
+  if (rows.length === 0) return sortActivities(mockActivities);
+  return sortActivities(rows.map((r) => ({
     id: r.id,
     category: r.category as Activity["category"],
     title: r.title,
@@ -87,13 +88,13 @@ export async function getActivities(): Promise<Activity[]> {
     href: safeHttpUrl(r.href),
     summary: r.summary || undefined,
     updatedAt: r.updatedAt || undefined,
-  }));
+  })), true);
 }
 
 export async function getPublications(): Promise<Publication[]> {
   const rows = await fetchSheetRows("publications");
-  if (rows.length === 0) return mockPublications;
-  return rows.map((r) => ({
+  if (rows.length === 0) return sortPublications(mockPublications);
+  return sortPublications(rows.map((r) => ({
     id: r.id,
     category: r.category as Publication["category"],
     title: r.title,
@@ -108,7 +109,7 @@ export async function getPublications(): Promise<Publication[]> {
     venue: r.venue || undefined,
     doi: r.doi || undefined,
     updatedAt: r.updatedAt || undefined,
-  }));
+  })), true);
 }
 
 export async function getMembers(): Promise<Member[]> {
